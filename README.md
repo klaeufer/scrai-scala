@@ -84,6 +84,22 @@ lazy val root = project.in(file(".")).enablePlugins(ScraiPlugin)
 `sbt console` now starts the AI REPL, with your project's classpath available
 for evaluation exactly as in the stock REPL.
 
+**sbt 2 terminal workaround:** If `sbt console` starts scrai but crashes at the
+first prompt with `java.io.IOException: Input/output error`, run sbt in
+foreground-server mode from an interactive terminal:
+
+```sh
+sbt --server console
+```
+
+This workaround was verified with sbt 2.1.2 on macOS. It avoids the terminal-input
+failure observed with the default thin-client/background-server mode. The same
+launch mode can be used with `consoleQuick`:
+
+```sh
+sbt --server consoleQuick
+```
+
 Both `console` and `consoleQuick` are enabled in **Compile**, **Runtime**, and **Test**. Each uses its own configuration classpath, including runtime-only or test-only dependencies where appropriate.
 
 `consoleQuick` excludes the current configuration's compiled classes and does not compile its sources. Dependencies on other source configurations or projects may still compile (for example, `Test / consoleQuick` may compile main sources).
