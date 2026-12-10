@@ -148,6 +148,13 @@ jobs:
         with:
           name: fixture-dependencies
           path: ${{ runner.temp }}/scrai-ivy/local/
+      - name: Load the fixture and resolve its dependencies
+        working-directory: fixtures/${{ matrix.fixture }}
+        timeout-minutes: 5
+        env:
+          SBT_OPTS: -Dsbt.ivy.home=${{ runner.temp }}/scrai-ivy
+          SCRAI_TEST_SCALA_VERSION: ${{ matrix.scala }}
+        run: sbt --server -batch update
       - name: Run pseudo-terminal smoke test through the sbt plugin
         env:
           SBT_OPTS: -Dsbt.ivy.home=${{ runner.temp }}/scrai-ivy
