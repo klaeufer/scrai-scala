@@ -32,9 +32,10 @@ val scala38 = "3.8.4"
 val scala39 = "3.9.0"
 val scala310 = "3.10.0"
 val sbt1Version = "1.13.0"
-val sbt2Version = "2.1.2"
+// Build for the oldest tested sbt 2 release so its embedded compiler can load the plugin.
+val sbt2Version = "2.0.11"
 val pluginScala212 = "2.12.21"
-val pluginScala3 = "3.9.0" // matches sbt 2.1.2's embedded Scala
+val pluginScala3 = "3.8.4" // matches sbt 2.0.11's embedded Scala
 val standalonePackage = taskKey[File]("Package the standalone Scala 3.9 AI REPL distribution")
 
 // Scala 3.3 and 3.4 use the older spelling for the initialization check.
@@ -119,15 +120,15 @@ lazy val root = project.in(file("."))
     // line can resolve everything from one command.
     addCommandAlias(
       "publishAllLocal",
-      "runtime/publishLocal; plugin/publishLocal; ++3.3.7; runtime/publishLocal; ++3.4.3; runtime/publishLocal; ++3.5.2; runtime/publishLocal; ++3.6.4; runtime/publishLocal; ++3.7.4; runtime/publishLocal; ++3.8.4; runtime/publishLocal; ++3.9.0; runtime/publishLocal; ++3.10.0; runtime/publishLocal; ++3.8.4; plugin/publishLocal"
+      "++3.3.7; runtime/publishLocal; ++3.4.3; runtime/publishLocal; ++3.5.2; runtime/publishLocal; ++3.6.4; runtime/publishLocal; ++3.7.4; runtime/publishLocal; ++3.8.4; runtime/publishLocal; ++3.9.0; runtime/publishLocal; ++3.10.0; runtime/publishLocal; +plugin/publishLocal"
     ),
     addCommandAlias(
       "stageAll",
-      "coverageOff; clean; set ThisBuild / version := sys.props.getOrElse(\"scrai.version\", version.value); ++3.3.7; runtime/publish; ++3.4.3; runtime/publish; ++3.5.2; runtime/publish; ++3.6.4; runtime/publish; ++3.7.4; runtime/publish; ++3.8.4; runtime/publish; ++3.9.0; runtime/publish; ++3.10.0; runtime/publish; ++2.12.21; plugin/publish; ++3.8.4; plugin/publish"
+      "coverageOff; clean; set ThisBuild / version := sys.props.getOrElse(\"scrai.version\", version.value); ++3.3.7; runtime/publish; ++3.4.3; runtime/publish; ++3.5.2; runtime/publish; ++3.6.4; runtime/publish; ++3.7.4; runtime/publish; ++3.8.4; runtime/publish; ++3.9.0; runtime/publish; ++3.10.0; runtime/publish; +plugin/publish"
     ),
     addCommandAlias(
       "stageAllSigned",
-      "coverageOff; clean; set ThisBuild / version := sys.props.getOrElse(\"scrai.version\", version.value); ++3.3.7; runtime/publishSigned; ++3.4.3; runtime/publishSigned; ++3.5.2; runtime/publishSigned; ++3.6.4; runtime/publishSigned; ++3.7.4; runtime/publishSigned; ++3.8.4; runtime/publishSigned; ++3.9.0; runtime/publishSigned; ++3.10.0; runtime/publishSigned; ++2.12.21; plugin/publishSigned; ++3.8.4; plugin/publishSigned"
+      "coverageOff; clean; set ThisBuild / version := sys.props.getOrElse(\"scrai.version\", version.value); ++3.3.7; runtime/publishSigned; ++3.4.3; runtime/publishSigned; ++3.5.2; runtime/publishSigned; ++3.6.4; runtime/publishSigned; ++3.7.4; runtime/publishSigned; ++3.8.4; runtime/publishSigned; ++3.9.0; runtime/publishSigned; ++3.10.0; runtime/publishSigned; +plugin/publishSigned"
     )
   )
 
