@@ -5,6 +5,10 @@ import sbt.Keys._
 
 /** sbt 1 classpath access: `Classpath` is `Seq[Attributed[File]]`. */
 private[scrai] object Compat {
+  type ConsoleSetting = Setting[_]
+
+  val taskDefinition = new sbtcompat.PluginCompat.DefOps(Def)
+
   /** Class directories and dependency jars of the user's project. */
   val projectPaths = Def.task {
     fullClasspath.value.files

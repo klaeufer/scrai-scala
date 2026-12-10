@@ -2,15 +2,13 @@ package edu.luc.cs.scrai
 
 import sbt._
 import sbt.Keys._
-import sbtcompat.PluginCompat._
 
 /** Replaces `console` and `consoleQuick` in Compile, Runtime, and Test with the scrai AI REPL.
- *
- *  Opt in with `enablePlugins(ScraiPlugin)`. The matching `scrai-runtime`
- *  artifact is resolved for the build's Scala line and launched on a child
- *  JVM wired to the controlling terminal, so evaluation stays in the user's
- *  project classpath.
- */
+  *
+  * Opt in with `enablePlugins(ScraiPlugin)`. The matching `scrai-runtime` artifact is resolved for
+  * the build's Scala line and launched on a child JVM wired to the controlling terminal, so
+  * evaluation stays in the user's project classpath.
+  */
 object ScraiPlugin extends AutoPlugin {
   override def trigger = noTrigger
   override def requires = plugins.JvmPlugin
@@ -33,10 +31,16 @@ object ScraiPlugin extends AutoPlugin {
   private val supportedHint =
     "scrai supports Scala 3.3.x through 3.10.x projects; set scalaVersion to one of those to use `console` or `consoleQuick`."
 
+  private def requiredSystemProperty(name: String): String =
+    System.getProperty(name) match {
+      case value: String => value
+      case null          => sys.error(s"Missing system property $name")
+    }
+
   private def launch(projectCp: Seq[File], toolCp: Seq[File], directory: File): Unit = {
     val evalCp = projectCp.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator)
     val fullCp = (projectCp ++ toolCp).map(_.getAbsolutePath).mkString(java.io.File.pathSeparator)
-    val javaExecutable = file(sys.props("java.home")) / "bin" / "java"
+    val javaExecutable = file(requiredSystemProperty("java.home")) / "bin" / "java"
     // sbt can redirect stdin, so use the controlling terminal explicitly on Unix.
     val process = new ProcessBuilder(
       javaExecutable.getAbsolutePath,
@@ -46,30 +50,30 @@ object ScraiPlugin extends AutoPlugin {
       "-Dscrai.repl.classpath=" + evalCp,
       "edu.luc.cs.scrai.Main"
     ).directory(directory).inheritIO()
-    if (!sys.props("os.name").toLowerCase.contains("windows")) {
+    if (!requiredSystemProperty("os.name").toLowerCase.contains("windows")) {
       val tty = file("/dev/tty")
-      process.redirectInput(tty).redirectOutput(tty).redirectError(tty)
+      val _ = process.redirectInput(tty).redirectOutput(tty).redirectError(tty)
     }
     val code = process.start().waitFor()
     if (code != 0) sys.error("scrai REPL exited with status " + code)
   }
 
   /** Reusable console tasks for inConfig(MyConfig)(ScraiPlugin.consoleSettings). */
-  def consoleSettings: Seq[Setting[_]] = Seq(
-    console := Def.uncached {
-      runtimeModule(scalaVersion.value).getOrElse(sys.error(supportedHint))
+  def consoleSettings: Seq[Compat.ConsoleSetting] = Seq(
+    console := Compat.taskDefinition.uncached {
+      val _ = runtimeModule(scalaVersion.value).getOrElse(sys.error(supportedHint))
       val toolCp = update.value.select(configurationFilter(Scrai.name))
       launch(Compat.projectPaths.value, toolCp, baseDirectory.value)
     },
-    consoleQuick := Def.uncached {
-      runtimeModule(scalaVersion.value).getOrElse(sys.error(supportedHint))
+    consoleQuick := Compat.taskDefinition.uncached {
+      val _ = runtimeModule(scalaVersion.value).getOrElse(sys.error(supportedHint))
       val toolCp = update.value.select(configurationFilter(Scrai.name))
       // Keep this task independent of fullClasspath, which compiles project sources.
       launch(Compat.quickProjectPaths.value, toolCp, baseDirectory.value)
     }
   )
 
-  override def projectSettings: Seq[Setting[_]] = Seq(
+  override def projectSettings: Seq[Compat.ConsoleSetting] = Seq(
     libraryDependencies ++= runtimeModule(scalaVersion.value).toSeq.map { name =>
       "edu.luc.cs" % name % BuildInfo.version % Scrai.name
     }

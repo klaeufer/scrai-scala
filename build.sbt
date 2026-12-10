@@ -32,10 +32,27 @@ val scala38 = "3.8.4"
 val scala39 = "3.9.0"
 val scala310 = "3.10.0"
 val sbt1Version = "1.13.0"
-val sbt2Version = "2.0.11"
+val sbt2Version = "2.1.2"
 val pluginScala212 = "2.12.21"
-val pluginScala3 = "3.8.4" // matches sbt 2.0.11's embedded Scala
+val pluginScala3 = "3.9.0" // matches sbt 2.1.2's embedded Scala
 val standalonePackage = taskKey[File]("Package the standalone Scala 3.9 AI REPL distribution")
+
+// Scala 3.3 and 3.4 use the older spelling for the initialization check.
+def scala3CompilerOptions(sv: String): Seq[String] =
+  if (sv.startsWith("3."))
+    Seq(
+      "-deprecation",
+      "-feature",
+      "-unchecked",
+      "-language:strictEquality",
+      "-Wunused:all",
+      "-Wvalue-discard",
+      "-Wnonunit-statement",
+      "-Yexplicit-nulls",
+      if (sv.startsWith("3.3.") || sv.startsWith("3.4.")) "-Ysafe-init" else "-Wsafe-init",
+      "-Werror"
+    )
+  else Nil
 
 lazy val root = project.in(file("."))
   .aggregate(runtime, plugin)
@@ -95,7 +112,7 @@ lazy val root = project.in(file("."))
       if (unix && Process(Seq("zip", "-q", "-r", archive.getAbsolutePath, "bin", "lib", "LICENSE-Scala", "THIRD-PARTY-NOTICES.md"), staging).! == 0)
         ()
       else
-        IO.zip(Path.allSubpaths(staging).toSeq.map { case (file, relative) => file -> relative }, archive)
+        IO.zip(Path.allSubpaths(staging).toSeq.map { case (file, relative) => file -> relative }, archive, None)
       log.info("Wrote standalone distribution: " + archive)
       archive
     },
@@ -124,6 +141,7 @@ lazy val runtime = project.in(file("runtime"))
     moduleName := "scrai-runtime_" + scalaVersion.value.split('.').take(2).mkString("."),
     crossPaths := false,
     scalaVersion := scala39,
+    scalacOptions ++= scala3CompilerOptions(scalaVersion.value),
     crossScalaVersions := Seq(scala310, scala39, scala38, scala37, scala36, scala35, scala34, scala33),
     libraryDependencies ++= {
       val sv = scalaVersion.value
@@ -185,6 +203,7 @@ lazy val plugin = project.in(file("plugin"))
     description := "sbt plugin that adds the scrai AI-assisted Scala REPL to sbt console",
     sbtPlugin := true,
     scalaVersion := pluginScala212,
+    scalacOptions ++= scala3CompilerOptions(scalaVersion.value),
     crossScalaVersions := Seq(pluginScala212, pluginScala3),
     pluginCrossBuild / sbtVersion := {
       scalaBinaryVersion.value match {
