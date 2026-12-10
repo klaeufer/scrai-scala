@@ -286,9 +286,10 @@ SCRAI_SMOKE_CWD=fixtures/sbt2 SCRAI_SMOKE_TASK=consoleQuick SCRAI_SMOKE_FIXTURE=
 
 The CI cross-build runs the runtime unit suite on every supported line:
 `3.3.7`, `3.4.3`, `3.5.2`, `3.6.4`, `3.7.4`, `3.8.4`, `3.9.0`, and
-`3.10.0`. The fixture matrix exercises all of those Scala lines with both sbt 1
-and sbt 2. `publishAllLocal` publishes the eight runtime artifacts and both sbt
-plugin variants required by those fixtures.
+`3.10.0`. The fixture matrix exercises all eight lines with sbt 1.13.0 and
+2.0.11, plus Scala 3.9.0 with sbt 2.1.2. CI uses `publishAllLocal` once and
+shares the eight runtime artifacts and both plugin variants across the fixtures.
+The sbt 2 plugin is compiled against sbt 2.0.11 and loaded by both sbt 2 fixtures.
 
 Layout: `runtime/` (the REPL widget, cross-built for Scala 3.3 through 3.10 with
 per-line source directories), `plugin/` (the sbt plugin, cross-built for sbt 1

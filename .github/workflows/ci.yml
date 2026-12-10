@@ -28,7 +28,7 @@ jobs:
       - uses: sbt/setup-sbt@v1
       - name: Runtime tests on every Scala line, plugin on both sbt lines
         run: >-
-          sbt "runtime/test" "plugin/compile"
+          sbt "runtime/test"
           "++3.3.7" "runtime/test"
           "++3.4.3" "runtime/test"
           "++3.5.2" "runtime/test"
@@ -37,7 +37,16 @@ jobs:
           "++3.8.4" "runtime/test"
           "++3.9.0" "runtime/test"
           "++3.10.0" "runtime/test"
-          "++3.8.4" "plugin/compile"
+          "+plugin/compile"
+      - name: Publish runtime and plugin variants to an isolated Ivy repository
+        run: sbt "-Dsbt.ivy.home=$RUNNER_TEMP/scrai-ivy" publishAllLocal
+      - name: Upload fixture dependencies
+        uses: actions/upload-artifact@v6
+        with:
+          name: fixture-dependencies
+          path: ${{ runner.temp }}/scrai-ivy/local/
+          if-no-files-found: error
+          retention-days: 7
 
   coverage:
     name: Code coverage
@@ -104,62 +113,51 @@ jobs:
           retention-days: 7
 
   fixture:
-    name: Plugin fixture (${{ matrix.fixture }}, Scala ${{ matrix.scala }})
+    name: Plugin fixture (sbt ${{ matrix.sbt }}, Scala ${{ matrix.scala }})
     needs: test
     strategy:
       fail-fast: false
       matrix:
+        sbt: ["1.13.0", "2.0.11"]
+        scala: ["3.3.7", "3.4.3", "3.5.2", "3.6.4", "3.7.4", "3.8.4", "3.9.0", "3.10.0"]
         include:
-          - fixture: sbt1
+          - sbt: "1.13.0"
+            fixture: sbt1
+          - sbt: "2.0.11"
+            fixture: sbt2
+          - sbt: "2.1.2"
+            fixture: sbt2
             scala: "3.9.0"
-          - fixture: sbt1
-            scala: "3.3.7"
-          - fixture: sbt1
-            scala: "3.4.3"
-          - fixture: sbt1
-            scala: "3.5.2"
-          - fixture: sbt1
-            scala: "3.6.4"
-          - fixture: sbt1
-            scala: "3.7.4"
-          - fixture: sbt1
-            scala: "3.8.4"
-          - fixture: sbt1
-            scala: "3.9.0"
-          - fixture: sbt1
-            scala: "3.10.0"
-          - fixture: sbt2
-            scala: "3.9.0"
-          - fixture: sbt2
-            scala: "3.3.7"
-          - fixture: sbt2
-            scala: "3.4.3"
-          - fixture: sbt2
-            scala: "3.5.2"
-          - fixture: sbt2
-            scala: "3.6.4"
-          - fixture: sbt2
-            scala: "3.7.4"
-          - fixture: sbt2
-            scala: "3.8.4"
-          - fixture: sbt2
-            scala: "3.9.0"
-          - fixture: sbt2
-            scala: "3.10.0"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+      - name: Select fixture sbt version
+        working-directory: fixtures/${{ matrix.fixture }}
+        env:
+          FIXTURE_SBT_VERSION: ${{ matrix.sbt }}
+        run: printf 'sbt.version=%s\n' "$FIXTURE_SBT_VERSION" > project/build.properties
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
           cache: sbt
       - uses: sbt/setup-sbt@v1
-      - name: Publish every runtime and plugin variant locally
-        run: sbt publishAllLocal
+      - name: Download fixture dependencies
+        uses: actions/download-artifact@v8
+        with:
+          name: fixture-dependencies
+          path: ${{ runner.temp }}/scrai-ivy/local/
+      - name: Load the fixture and resolve its dependencies
+        working-directory: fixtures/${{ matrix.fixture }}
+        timeout-minutes: 5
+        env:
+          SBT_OPTS: -Dsbt.ivy.home=${{ runner.temp }}/scrai-ivy
+          SCRAI_TEST_SCALA_VERSION: ${{ matrix.scala }}
+        run: sbt --server -batch update
       - name: Run pseudo-terminal smoke test through the sbt plugin
         env:
+          SBT_OPTS: -Dsbt.ivy.home=${{ runner.temp }}/scrai-ivy
           SCRAI_SMOKE_CWD: fixtures/${{ matrix.fixture }}
           SCRAI_TEST_SCALA_VERSION: ${{ matrix.scala }}
           SCRAI_SMOKE_FIXTURE: "1"
@@ -169,6 +167,7 @@ jobs:
           done
       - name: Verify consoleQuick AI support, dependencies, and no compilation
         env:
+          SBT_OPTS: -Dsbt.ivy.home=${{ runner.temp }}/scrai-ivy
           SCRAI_SMOKE_CWD: fixtures/${{ matrix.fixture }}
           SCRAI_TEST_SCALA_VERSION: ${{ matrix.scala }}
           SCRAI_SMOKE_FIXTURE: "1"
@@ -180,7 +179,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: pty-transcript-fixture-${{ matrix.fixture }}-${{ matrix.scala }}
+          name: pty-transcript-fixture-sbt-${{ matrix.sbt }}-scala-${{ matrix.scala }}
           path: /tmp/scrai-pty-transcript.log
           if-no-files-found: ignore
           retention-days: 7
