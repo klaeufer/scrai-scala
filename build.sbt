@@ -49,9 +49,8 @@ def scala3CompilerOptions(sv: String): Seq[String] =
       "-Wvalue-discard",
       "-Wnonunit-statement",
       "-Yexplicit-nulls",
-      if (sv.startsWith("3.3.") || sv.startsWith("3.4.")) "-Ysafe-init" else "-Wsafe-init",
-      "-Werror"
-    )
+      if (sv.startsWith("3.3.") || sv.startsWith("3.4.")) "-Ysafe-init" else "-Wsafe-init"
+    ) ++ (if (sys.env.contains("CI")) Seq("-Werror") else Nil)
   else Nil
 
 lazy val root = project.in(file("."))
