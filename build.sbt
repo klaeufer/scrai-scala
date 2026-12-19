@@ -1,22 +1,28 @@
 import scala.sys.process.*
 
 ThisBuild / organization := "edu.luc.cs"
-ThisBuild / version := sys.props.get("scrai.version")
+ThisBuild / version := sys.props
+  .get("scrai.version")
   .orElse(sys.props.get("version"))
   .getOrElse("0.1.5-SNAPSHOT")
 ThisBuild / organizationName := "Loyola University Chicago"
 ThisBuild / organizationHomepage := Some(url("https://www.luc.edu/"))
 ThisBuild / homepage := Some(url("https://github.com/klaeufer/scrai-scala"))
 ThisBuild / licenses := Seq("Apache-2.0" -> url("https://www.apache.org/licenses/LICENSE-2.0.txt"))
-ThisBuild / scmInfo := Some(ScmInfo(
-  url("https://github.com/klaeufer/scrai-scala"),
-  "scm:git:https://github.com/klaeufer/scrai-scala.git"
-))
-ThisBuild / developers := List(Developer(
-  id = "klaeufer",
-  name = "Konstantin Läufer",
-  email = "laufer@cs.luc.edu",
-  url = url("https://www.luc.edu/cs/")))
+ThisBuild / scmInfo := Some(
+  ScmInfo(
+    url("https://github.com/klaeufer/scrai-scala"),
+    "scm:git:https://github.com/klaeufer/scrai-scala.git"
+  )
+)
+ThisBuild / developers := List(
+  Developer(
+    id = "klaeufer",
+    name = "Konstantin Läufer",
+    email = "laufer@cs.luc.edu",
+    url = url("https://www.luc.edu/cs/")
+  )
+)
 ThisBuild / pomIncludeRepository := { _ => false }
 ThisBuild / publishMavenStyle := true
 // Stage locally only. Central upload is a separate, explicit action.
@@ -54,7 +60,8 @@ def scala3CompilerOptions(sv: String): Seq[String] =
     ) ++ (if (sys.env.contains("CI")) Seq("-Werror") else Nil)
   else Nil
 
-lazy val root = project.in(file("."))
+lazy val root = project
+  .in(file("."))
   .aggregate(runtime, plugin)
   .settings(
     name := "scrai-scala",
@@ -78,7 +85,8 @@ lazy val root = project.in(file("."))
       runtimeClasspath.foreach(jar => IO.copyFile(jar, lib / jar.getName))
 
       val launcher = bin / "scrai"
-      IO.write(launcher,
+      IO.write(
+        launcher,
         """#!/bin/sh
           |set -eu
           |SOURCE=$0
@@ -96,7 +104,8 @@ lazy val root = project.in(file("."))
           |  exit 1
           |fi
           |exec java --enable-native-access=ALL-UNNAMED -cp "$SCRIPT_DIR/../lib/*" edu.luc.cs.scrai.Main "$@"
-          |""".stripMargin)
+          |""".stripMargin
+      )
       launcher.setExecutable(true)
       Seq("LICENSE-Scala", "THIRD-PARTY-NOTICES.md").foreach { name =>
         IO.copyFile(baseDirectory.value / name, staging / name)
@@ -109,10 +118,28 @@ lazy val root = project.in(file("."))
         val lower = name.toLowerCase
         lower.contains("mac") || lower.contains("linux")
       }
-      if (unix && Process(Seq("zip", "-q", "-r", archive.getAbsolutePath, "bin", "lib", "LICENSE-Scala", "THIRD-PARTY-NOTICES.md"), staging).! == 0)
+      if (
+        unix && Process(
+          Seq(
+            "zip",
+            "-q",
+            "-r",
+            archive.getAbsolutePath,
+            "bin",
+            "lib",
+            "LICENSE-Scala",
+            "THIRD-PARTY-NOTICES.md"
+          ),
+          staging
+        ).! == 0
+      )
         ()
       else
-        IO.zip(Path.allSubpaths(staging).toSeq.map { case (file, relative) => file -> relative }, archive, None)
+        IO.zip(
+          Path.allSubpaths(staging).toSeq.map { case (file, relative) => file -> relative },
+          archive,
+          None
+        )
       log.info("Wrote standalone distribution: " + archive)
       archive
     },
@@ -132,7 +159,8 @@ lazy val root = project.in(file("."))
     )
   )
 
-lazy val runtime = project.in(file("runtime"))
+lazy val runtime = project
+  .in(file("runtime"))
   .settings(
     name := "scrai-runtime",
     description := "AI-assisted input widget and core runtime for the Scala 3 REPL",
@@ -142,16 +170,27 @@ lazy val runtime = project.in(file("runtime"))
     crossPaths := false,
     scalaVersion := scala39,
     scalacOptions ++= scala3CompilerOptions(scalaVersion.value),
-    crossScalaVersions := Seq(scala310, scala39, scala38, scala37, scala36, scala35, scala34, scala33),
+    crossScalaVersions := Seq(
+      scala310,
+      scala39,
+      scala38,
+      scala37,
+      scala36,
+      scala35,
+      scala34,
+      scala33
+    ),
     libraryDependencies ++= {
       val sv = scalaVersion.value
       Seq(
         "org.scala-lang" %% "scala3-compiler" % sv,
         "com.lihaoyi" %% "ujson" % "3.3.1",
-        "org.scalameta" %% "munit" % "1.0.4" % Test
-      ) ++ (if (sv.startsWith("3.3.") || sv.startsWith("3.4.") ||
-             sv.startsWith("3.5.") || sv.startsWith("3.6.") ||
-             sv.startsWith("3.7.")) Seq.empty
+        "org.scalameta" %% "munit" % "1.3.7" % Test
+      ) ++ (if (
+              sv.startsWith("3.3.") || sv.startsWith("3.4.") ||
+              sv.startsWith("3.5.") || sv.startsWith("3.6.") ||
+              sv.startsWith("3.7.")
+            ) Seq.empty
             else Seq("org.scala-lang" %% "scala3-repl" % sv))
     },
     // Coverage here targets core logic exercised by unit tests. Interactive
@@ -186,7 +225,8 @@ lazy val runtime = project.in(file("runtime"))
         cp,
         "edu.luc.cs.scrai.Main"
       )
-        .directory(baseDirectory.value).inheritIO()
+        .directory(baseDirectory.value)
+        .inheritIO()
       if (!sys.props("os.name").toLowerCase.contains("windows")) {
         val tty = file("/dev/tty")
         process.redirectInput(tty).redirectOutput(tty).redirectError(tty)
@@ -197,7 +237,8 @@ lazy val runtime = project.in(file("runtime"))
     Test / fork := true
   )
 
-lazy val plugin = project.in(file("plugin"))
+lazy val plugin = project
+  .in(file("plugin"))
   .settings(
     name := "sbt-console-ai",
     description := "sbt plugin that adds the scrai AI-assisted Scala REPL to sbt console",
@@ -216,7 +257,10 @@ lazy val plugin = project.in(file("plugin"))
     // scrai-runtime artifact from user builds.
     Compile / sourceGenerators += Def.task {
       val f = (Compile / sourceManaged).value / "scrai" / "BuildInfo.scala"
-      IO.write(f, "package edu.luc.cs.scrai\nobject BuildInfo {\n  val version = \"" + version.value + "\"\n}\n")
+      IO.write(
+        f,
+        "package edu.luc.cs.scrai\nobject BuildInfo {\n  val version = \"" + version.value + "\"\n}\n"
+      )
       Seq(f)
     }.taskValue
   )

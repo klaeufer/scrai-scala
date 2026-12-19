@@ -21,7 +21,7 @@ scalacOptions ++= {
 
 libraryDependencies += "com.lihaoyi" %% "ujson" % "3.3.1" % Runtime
 
-libraryDependencies += "org.scalameta" %% "munit" % "1.0.4" % Test
+libraryDependencies += "org.scalameta" %% "munit" % "1.3.7" % Test
 
 lazy val Extra = config("extra") extend Test
 
@@ -30,6 +30,5 @@ lazy val root = project
   .configs(Extra)
   .enablePlugins(ScraiPlugin)
   .settings(name := "scrai-fixture-sbt1")
-
   .settings(inConfig(Extra)(Defaults.testSettings))
   .settings(inConfig(Extra)(ScraiPlugin.consoleSettings))
